@@ -1,0 +1,9 @@
+{
+  "name": "fenix-servicos",
+  "version": "1.0.0",
+  "description": "Site de pedidos e administração para uma loja de serviços",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Escolha o serviço | Fênix</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="form-card">
+      <h1 class="form-title">Qual serviço você precisa?</h1>
+      <form id="service-form">
+        <label for="service">Serviço</label>
+        <select id="service" name="service" required>
+          <option value="">Selecione</option>
+          <option value="Xerox">Xerox</option>
+          <option value="Impressão">Impressão</option>
+          <option value="Digitalização">Digitalização</option>
+          <option value="Encadernação">Encadernação</option>
+        </select>
+
+        <label for="whatsapp">WhatsApp</label>
+        <input id="whatsapp" name="whatsapp" placeholder="(11) 99999-9999" required />
+
+        <button class="form-btn" type="submit">Continuar para pagamento</button>
+      </form>
+      <div id="status" class="status" hidden></div>
+    </div>
+
+    <script>
+      const form = document.getElementById('service-form');
+      const status = document.getElementById('status');
+      const ordersStorageKey = 'fenixOrders';
+
+      function getStoredOrders() {
+        try {
+          const stored = localStorage.getItem(ordersStorageKey);
+          return stored ? JSON.parse(stored) : [];
+        } catch (error) {
+          console.warn('Não foi possível ler os pedidos salvos.', error);
+          return [];
+        }
+      }
+
+      function saveOrders(orders) {
+        localStorage.setItem(ordersStorageKey, JSON.stringify(orders));
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const service = document.getElementById('service').value;
+        const whatsapp = document.getElementById('whatsapp').value;
+
+        const order = {
+          service,
+          whatsapp,
+          status: 'pendente',
+          createdAt: new Date().toLocaleString('pt-BR')
+        };
+
+        const orders = getStoredOrders();
+        orders.unshift(order);
+        saveOrders(orders);
+
+        localStorage.setItem('currentOrder', JSON.stringify(order));
+        status.hidden = false;
+        status.textContent = 'Pedido preparado. Agora você será direcionado para a tela de pagamento.';
+        window.location.assign('pagamento.html');
+      });
+    </script>
+  </body>
+</html>

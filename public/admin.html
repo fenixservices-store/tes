@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin | Fênix</title>
+    <link rel="stylesheet" href="/styles.css" />
+    
+    <script>
+      // Validação imediata de IP ANTES de renderizar qualquer coisa
+      (function() {
+        const allowedIp = '192.168.1.1';
+        const currentHost = window.location.hostname;
+        
+        if (currentHost !== allowedIp) {
+          localStorage.removeItem('adminToken');
+          document.documentElement.innerHTML = `
+            <html>
+              <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>Acesso Negado</title>
+              </head>
+              <body style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+                <style>
+                  body { background: linear-gradient(135deg, #f93b1d 0%, #ea1e63 100%); }
+                  .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; }
+                  .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+                  @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+                  .auth-icon { font-size: 60px; margin-bottom: 20px; }
+                  .auth-title { color: #d32f2f; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+                  .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0; }
+                  .auth-info { background: #fef2f2; border-left: 4px solid #d32f2f; padding: 15px; border-radius: 5px; text-align: left; margin-top: 20px; }
+                  .auth-info p { color: #b91c1c; font-size: 14px; margin: 8px 0; font-family: monospace; }
+                </style>
+                <div class="auth-container">
+                  <div class="auth-card">
+                    <div class="auth-icon">🚫</div>
+                    <h1 class="auth-title">Acesso Negado</h1>
+                    <p class="auth-subtitle">Você está tentando acessar de um local não autorizado.</p>
+                    <div class="auth-info">
+                      <p><strong>IP Permitido:</strong> ${allowedIp}</p>
+                      <p><strong>Acesso de:</strong> ${currentHost}</p>
+                    </div>
+                  </div>
+                </div>
+              </body>
+            </html>
+          `;
+          return;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="form-card admin-card">
+      <div class="admin-header">
+        <div>
+          <h1 class="form-title">Painel do administrador</h1>
+          <p>Acompanhe os pedidos, confirme os valores e registre os rendimentos.</p>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" id="tab-orders" onclick="showView('orders')">Pedidos</button>
+          <button class="tab-btn" id="tab-earnings" onclick="showView('earnings')">Rendimentos</button>
+          <button class="tab-btn" id="tab-logout" onclick="logout()" style="background: #d32f2f; color: white;">Sair</button>
+        </div>
+      </div>
+
+      <div id="orders-view"></div>
+      <div id="earnings-view" hidden></div>
+    </div>
+
+    <script>
+      const ordersStorageKey = 'fenixOrders';
+      let currentView = 'orders';
+
+      // Verificar sessão e IP ao carregar a página
+      async function verifyAdminAccess() {
+        // Validação rigorosa: apenas o IP 192.168.1.1 é permitido
+        const allowedIp = '192.168.1.1';
+        const currentHost = window.location.hostname;
+        
+        // Se não é o IP correto, bloqueia imediatamente
+        if (currentHost !== allowedIp) {
+          localStorage.removeItem('adminToken');
+          document.body.innerHTML = `
+            <style>
+              body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+              .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #f93b1d 0%, #ea1e63 100%); }
+              .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+              @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+              .auth-icon { font-size: 60px; margin-bottom: 20px; }
+              .auth-title { color: #d32f2f; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+              .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0; }
+              .auth-info { background: #fef2f2; border-left: 4px solid #d32f2f; padding: 15px; border-radius: 5px; text-align: left; margin-top: 20px; }
+              .auth-info p { color: #b91c1c; font-size: 14px; margin: 8px 0; font-family: monospace; }
+            </style>
+            <div class="auth-container">
+              <div class="auth-card">
+                <div class="auth-icon">🚫</div>
+                <h1 class="auth-title">Acesso Negado</h1>
+                <p class="auth-subtitle">Você está tentando acessar de um local não autorizado.</p>
+                <div class="auth-info">
+                  <p><strong>IP Permitido:</strong> ${allowedIp}</p>
+                  <p><strong>Acesso de:</strong> ${currentHost}</p>
+                </div>
+              </div>
+            </div>
+          `;
+          return false;
+        }
+
+        // Primeiro: Verificar se tem token de login válido
+        const token = localStorage.getItem('adminToken');
+        if (!token) {
+          document.body.innerHTML = `
+            <style>
+              body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+              .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+              .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+              @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+              .auth-icon { font-size: 60px; margin-bottom: 20px; }
+              .auth-title { color: #333; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+              .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0; }
+              .auth-button { display: inline-block; padding: 14px 35px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; transition: transform 0.2s, box-shadow 0.2s; }
+              .auth-button:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+            </style>
+            <div class="auth-container">
+              <div class="auth-card">
+                <div class="auth-icon">🔐</div>
+                <h1 class="auth-title">Login Requerido</h1>
+                <p class="auth-subtitle">Você precisa fazer login para acessar o painel administrativo da Fênix.</p>
+                <a href="/login.html" class="auth-button">Fazer Login</a>
+              </div>
+            </div>
+          `;
+          return false;
+        }
+
+        // Verificar se o token expirou e validar IP do token
+        try {
+          const tokenData = JSON.parse(atob(token));
+          if (Date.now() > tokenData.expires) {
+            localStorage.removeItem('adminToken');
+            document.body.innerHTML = `
+              <style>
+                body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+                .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #ff9500 0%, #f57c00 100%); }
+                .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+                @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+                .auth-icon { font-size: 60px; margin-bottom: 20px; }
+                .auth-title { color: #e65100; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+                .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0; }
+                .auth-button { display: inline-block; padding: 14px 35px; background: linear-gradient(135deg, #ff9500 0%, #f57c00 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; transition: transform 0.2s, box-shadow 0.2s; }
+                .auth-button:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(255, 149, 0, 0.4); }
+              </style>
+              <div class="auth-container">
+                <div class="auth-card">
+                  <div class="auth-icon">⏰</div>
+                  <h1 class="auth-title">Sessão Expirada</h1>
+                  <p class="auth-subtitle">Sua sessão de acesso expirou. Faça login novamente para continuar.</p>
+                  <a href="/login.html" class="auth-button">Fazer Login</a>
+                </div>
+              </div>
+            `;
+            return false;
+          }
+
+          // Validar que o IP do token bate com o IP atual
+          if (tokenData.ip !== currentHost) {
+            localStorage.removeItem('adminToken');
+            document.body.innerHTML = `
+              <style>
+                body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+                .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #f93b1d 0%, #ea1e63 100%); }
+                .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+                @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+                .auth-icon { font-size: 60px; margin-bottom: 20px; }
+                .auth-title { color: #d32f2f; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+                .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0; }
+                .auth-info { background: #fef2f2; border-left: 4px solid #d32f2f; padding: 15px; border-radius: 5px; text-align: left; margin-top: 20px; }
+                .auth-info p { color: #b91c1c; font-size: 14px; margin: 8px 0; font-family: monospace; }
+              </style>
+              <div class="auth-container">
+                <div class="auth-card">
+                  <div class="auth-icon">🚫</div>
+                  <h1 class="auth-title">Acesso Negado</h1>
+                  <p class="auth-subtitle">Você está tentando acessar de um IP diferente.</p>
+                  <div class="auth-info">
+                    <p><strong>IP do Login:</strong> ${tokenData.ip}</p>
+                    <p><strong>IP Atual:</strong> ${currentHost}</p>
+                  </div>
+                </div>
+              </div>
+            `;
+            return false;
+          }
+        } catch (e) {
+          localStorage.removeItem('adminToken');
+          document.body.innerHTML = `
+            <style>
+              body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+              .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+              .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+              @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+              .auth-icon { font-size: 60px; margin-bottom: 20px; }
+              .auth-title { color: #333; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+              .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0; }
+              .auth-button { display: inline-block; padding: 14px 35px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; transition: transform 0.2s, box-shadow 0.2s; }
+              .auth-button:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+            </style>
+            <div class="auth-container">
+              <div class="auth-card">
+                <div class="auth-icon">🔐</div>
+                <h1 class="auth-title">Login Requerido</h1>
+                <p class="auth-subtitle">Ocorreu um problema com sua autenticação. Faça login novamente.</p>
+                <a href="/login.html" class="auth-button">Fazer Login</a>
+              </div>
+            </div>
+          `;
+          return false;
+        }
+
+        // Segundo: Verificar se o IP está autorizado
+        try {
+          const response = await fetch('/check-admin-access');
+          const data = await response.json();
+          
+          if (!response.ok || !data.ok) {
+            localStorage.removeItem('adminToken');
+            document.body.innerHTML = `
+              <style>
+                body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+                .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #f93b1d 0%, #ea1e63 100%); }
+                .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+                @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+                .auth-icon { font-size: 60px; margin-bottom: 20px; }
+                .auth-title { color: #d32f2f; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+                .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0; }
+                .auth-info { background: #fef2f2; border-left: 4px solid #d32f2f; padding: 15px; border-radius: 5px; text-align: left; margin-top: 20px; }
+                .auth-info p { color: #b91c1c; font-size: 14px; margin: 5px 0; font-family: monospace; }
+              </style>
+              <div class="auth-container">
+                <div class="auth-card">
+                  <div class="auth-icon">🚫</div>
+                  <h1 class="auth-title">Acesso Negado</h1>
+                  <p class="auth-subtitle">Seu IP não está autorizado para acessar o painel administrativo.</p>
+                  <div class="auth-info">
+                    <p><strong>IP Detectado:</strong> ${data.ip}</p>
+                  </div>
+                </div>
+              </div>
+            `;
+            return false;
+          }
+          return true;
+        } catch (error) {
+          document.body.innerHTML = `
+            <style>
+              body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+              .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #ff9500 0%, #f57c00 100%); }
+              .auth-card { background: white; padding: 50px 40px; border-radius: 15px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-width: 450px; animation: slideIn 0.5s ease-out; }
+              @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+              .auth-icon { font-size: 60px; margin-bottom: 20px; }
+              .auth-title { color: #e65100; font-size: 28px; font-weight: 600; margin: 0 0 15px 0; }
+              .auth-subtitle { color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0; }
+              .auth-button { display: inline-block; padding: 14px 35px; background: linear-gradient(135deg, #ff9500 0%, #f57c00 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; transition: transform 0.2s, box-shadow 0.2s; }
+              .auth-button:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(255, 149, 0, 0.4); }
+            </style>
+            <div class="auth-container">
+              <div class="auth-card">
+                <div class="auth-icon">❌</div>
+                <h1 class="auth-title">Erro de Verificação</h1>
+                <p class="auth-subtitle">Não foi possível verificar seu acesso no momento. Tente novamente mais tarde.</p>
+                <a href="/login.html" class="auth-button">Voltar para Login</a>
+              </div>
+            </div>
+          `;
+          return false;
+        }
+      }
+                </div>
+              </div>
+            `;
+            return false;
+          }
+          return true;
+        } catch (error) {
+          document.body.innerHTML = `
+            <div style="display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+              <div style="background: white; padding: 40px; border-radius: 10px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                <h1 style="color: #d32f2f; margin: 0 0 20px 0;">❌ Erro de Verificação</h1>
+                <p style="color: #666; font-size: 16px; margin: 0;">Não foi possível verificar seu acesso. Tente novamente mais tarde.</p>
+              </div>
+            </div>
+          `;
+          return false;
+        }
+      }
+
+      // Executar verificação ao carregar
+      window.addEventListener('DOMContentLoaded', () => {
+        verifyAdminAccess().then(allowed => {
+          if (allowed) {
+            showView('orders');
+          }
+        });
+      });
+
+      // Função para fazer logout
+      function logout() {
+        localStorage.removeItem('adminToken');
+        window.location.href = '/login.html';
+      }
+
+      function getStoredOrders() {
+        try {
+          const stored = localStorage.getItem(ordersStorageKey);
+          return stored ? JSON.parse(stored) : [];
+        } catch (error) {
+          console.warn('Não foi possível ler os pedidos salvos.', error);
+          return [];
+        }
+      }
+
+      function saveOrders(orders) {
+        localStorage.setItem(ordersStorageKey, JSON.stringify(orders));
+      }
+
+      function formatCurrency(value) {
+        const number = Number(value || 0);
+        return number.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function showView(view) {
+        currentView = view;
+        document.getElementById('orders-view').hidden = view !== 'orders';
+        document.getElementById('earnings-view').hidden = view !== 'earnings';
+        document.querySelectorAll('.tab-btn').forEach((button) => {
+          button.classList.toggle('active', button.id === `tab-${view}`);
+        });
+
+        if (view === 'orders') {
+          loadOrders();
+        } else {
+          loadEarnings();
+        }
+      }
+
+      function loadOrders() {
+        const orders = getStoredOrders();
+        const container = document.getElementById('orders-view');
+
+        if (!orders.length) {
+          container.innerHTML = '<p>Nenhum pedido registrado ainda.</p>';
+          return;
+        }
+
+        container.innerHTML = orders.map((order, index) => `
+          <div class="order-card">
+            <h3>${order.service}</h3>
+            <p><strong>WhatsApp:</strong> ${order.whatsapp || 'Não informado'}</p>
+            <p class="order-meta">Status: ${order.status || 'pendente'} • ${order.createdAt || '—'}</p>
+            <label for="amount-${index}">Valor</label>
+            <input id="amount-${index}" type="number" step="0.01" value="${order.amount || ''}" />
+            <button class="form-btn" style="margin-top: 10px;" onclick="confirmOrder(${index})">${order.status === 'confirmado' ? 'Atualizar confirmação' : 'Enviar confirmação'}</button>
+          </div>
+        `).join('');
+      }
+
+      function loadEarnings() {
+        const orders = getStoredOrders();
+        const container = document.getElementById('earnings-view');
+        const pendingSales = orders.filter((order) => order.status === 'confirmado' && order.saleStatus !== 'vendido' && order.saleStatus !== 'nao-vendida');
+        const soldOrders = orders.filter((order) => order.saleStatus === 'vendido');
+        const total = soldOrders.reduce((sum, order) => sum + Number(order.amount || 0), 0);
+
+        container.innerHTML = `
+          <div class="earnings-summary">
+            <div class="summary-card">
+              <h3>Rendimentos registrados</h3>
+              <p class="amount">${formatCurrency(total)}</p>
+            </div>
+            <div class="summary-card">
+              <h3>Vendas pendentes</h3>
+              <p class="amount">${pendingSales.length}</p>
+            </div>
+          </div>
+
+          ${pendingSales.length ? pendingSales.map((order, index) => `
+            <div class="order-card">
+              <h3>${order.service}</h3>
+              <p><strong>Valor:</strong> ${formatCurrency(order.amount || 0)}</p>
+              <p><strong>Número do cliente:</strong> ${order.whatsapp || 'Não informado'}</p>
+              <p class="order-meta">Confirmado em: ${order.confirmedAt || '—'}</p>
+              <div class="sale-actions">
+                <button class="form-btn" onclick="markSale(${orders.indexOf(order)}, true)">Sim, venda feita</button>
+                <button class="secondary-btn" onclick="markSale(${orders.indexOf(order)}, false)">Não</button>
+              </div>
+            </div>
+          `).join('') : '<p>Nenhuma venda pendente para avaliar.</p>'}
+        `;
+      }
+
+      function confirmOrder(index) {
+        const orders = getStoredOrders();
+        const order = orders[index];
+        const amountInput = document.getElementById(`amount-${index}`);
+        const amount = amountInput.value;
+
+        if (!order) {
+          alert('Pedido não encontrado.');
+          return;
+        }
+
+        order.amount = amount;
+        order.status = 'confirmado';
+        order.confirmedAt = new Date().toLocaleString('pt-BR');
+        order.saleStatus = 'pendente';
+        saveOrders(orders);
+
+        const whatsapp = (order.whatsapp || '').replace(/\D/g, '');
+        const waLink = whatsapp
+          ? `https://wa.me/${whatsapp}?text=Olá!%20Seu%20pedido%20foi%20confirmado%20no%20valor%20de%20R$%20${amount || '0'}.`
+          : 'https://wa.me/?text=Olá!%20Seu%20pedido%20foi%20confirmado.';
+
+        alert('Mensagem de confirmação preparada.');
+        window.open(waLink, '_blank');
+        if (currentView === 'orders') {
+          loadOrders();
+        } else {
+          loadEarnings();
+        }
+      }
+
+      function markSale(index, sold) {
+        const orders = getStoredOrders();
+        const order = orders[index];
+
+        if (!order) {
+          alert('Pedido não encontrado.');
+          return;
+        }
+
+        if (sold) {
+          order.saleStatus = 'vendido';
+          order.soldAt = new Date().toLocaleString('pt-BR');
+        } else {
+          order.saleStatus = 'nao-vendida';
+        }
+
+        saveOrders(orders);
+        loadEarnings();
+      }
+    </script>
+  </body>
+</html>

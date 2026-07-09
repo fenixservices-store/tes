@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login | Fênix</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="form-card">
+      <h1 class="form-title">Área restrita</h1>
+      <p>Somente o dono pode acessar esta área.</p>
+      <p><strong>Acesso permitido somente a partir</strong> da senha do dono</p>
+      <form id="login-form">
+        <label for="username">Usuário</label>
+        <input id="username" name="username" value="fenix" required />
+
+        <label for="password">Senha</label>
+        <input id="password" name="password" type="password" value="fenix" required />
+
+        <button class="form-btn" type="submit">Entrar</button>
+      </form>
+      <div id="login-status" class="status" hidden></div>
+    </div>
+
+    <script>
+      const form = document.getElementById('login-form');
+      const status = document.getElementById('login-status');
+      const allowedIps = ['192.168.1.1'];
+
+      function isAllowedIp() {
+        const currentHost = window.location.hostname;
+        return allowedIps.includes(currentHost);
+      }
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        status.hidden = false;
+
+        if (!isAllowedIp()) {
+          status.textContent = 'Acesso negado. Este painel só pode ser aberto para o dono';
+          status.style.background = '#fef2f2';
+          status.style.color = '#b91c1c';
+          return;
+        }
+
+        if (username === 'fenix' && password === 'fenix') {
+          status.textContent = 'Login autorizado. Redirecionando...';
+          status.style.background = '#eefbf3';
+          status.style.color = '#166534';
+          // Gerar token de sessão com expiração de 2 horas
+          const token = btoa(JSON.stringify({ 
+            user: 'fenix', 
+            timestamp: Date.now(),
+            expires: Date.now() + (2 * 60 * 60 * 1000), // 2 horas
+            ip: window.location.hostname 
+          }));
+          localStorage.setItem('adminToken', token);
+          setTimeout(() => {
+            window.location.href = '/admin.html';
+          }, 1000);
+        } else {
+          status.textContent = 'Usuário ou senha incorretos.';
+          status.style.background = '#fef2f2';
+          status.style.color = '#b91c1c';
+        }
+      });
+    </script>
+  </body>
+</html>
